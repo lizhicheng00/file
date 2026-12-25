@@ -1,13 +1,38 @@
-.venv\Scripts\python.exe -c "import os,socket,ssl; from urllib.parse import urlsplit; [(lambda u,n: print(n,u.hostname,u.port or 443,ssl._create_unverified_context().wrap_socket(socket.create_connection((u.hostname,u.port or 443),timeout=10),server_hostname=u.hostname).version()))(urlsplit(os.environ[n]),n) for n in ('DEVBOX_API_URL','DEVBOX_GATEWAY_URL')]"
+现在开始对《ICSL送检准备CheckList-ScheduleService》的 Sheet 7「合规sql」进行送检前人工复核。
 
+本轮仅查阅源码和现有 Excel，不修改代码，不修改 Excel。已有工具扫描结果作为基础，重点进行以下定向检查：
 
+**1. 检查扫描完整性**
 
+确认 ScheduleService 全部模块中，是否存在现有 Sheet 未覆盖的 SQL 执行入口，包括：
 
---label "org.opencontainers.image.version=${VERSION}"  
+- MyBatis XML 中的 `${}`；
+- MyBatis-Plus 的 last、apply、inSql、notInSql、exists 等原生 SQL 片段调用；
+- 动态表名、列名及排序字段；
+- JDBC、JdbcTemplate、SQL Provider 等其他 SQL 执行方式；
+- Flyway SQL 中的外部变量或占位符替换。
 
+常规使用 `#{}`、BaseMapper 和 LambdaQueryWrapper 的安全调用无需逐个列出。
 
-docker build \
-  -t "registry-cbu.huawei.com/${IMG_ORG}/${MODULE}:${VERSION}.${PLATFORM}" \
-  --build-arg TARGETARCH=${ARCH} \
-  --label "ci.build.identity=${VERSION}-${PLATFORM}-$(date +%s%N)" \
-  .
+**2. 重点复核已有两项**
+
+- 第8条：partitionAdminMapper.xml 中全部 `${}` 参数。追踪参数来源及全部调用方，确认是否受到请求参数、配置、数据库字段等外部数据影响，是否确实为固定常量或安全的内部生成值。
+- 第9条：DevcConditionRepositoryImpl.java 中的 last()。确认具体 SQL 片段及其参数来源。
+
+**3. 审核现有 Excel 的11条记录**
+
+检查是否存在与源码不符、重复、遗漏、分类错误、预编译描述不准确等问题。重点检查第7、8条是否需要分别保留，以及 Flyway 固定迁移脚本的填写方式是否准确。
+
+**4. 输出要求**
+
+为减少人工转抄成本，请仅输出以下内容：
+
+- 扫描覆盖：完整 / 存在漏项，说明遗漏位置。
+- 第8条：参数名、来源、调用链、风险结论。
+- 第9条：实际 last 内容、参数来源、风险结论。
+- Excel 修订建议：行号 | 列名 | 建议新值 | 原因。
+- 代码整改项：无 / 有，若有则给出文件、方法和风险原因。
+
+正常且无需修改的记录仅汇总数量，不输出大段源码。不能证明安全的项目标记为待确认，不得根据框架名称直接判定安全。
+
+暂不执行任何修改，等待下一轮审核指令。

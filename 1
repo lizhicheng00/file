@@ -1,30 +1,36 @@
-开始ScheduleService接口安全白盒审核第一批：外部接口分类及全局鉴权。
+开始接口白盒审核第二批：Devc生命周期及ConfigMap。
 
-本轮只读检查，不修改Excel和代码，不展开各业务接口详细逻辑。
+先补充确认两个上一轮遗留问题：
 
-1. 核对实际注册的全部HTTP接口是否与内部接口Sheet的26条记录一致，重点检查遗漏接口、废弃接口、Actuator及未通过生成API接口定义的Controller。
+- 原Excel第24、25、26条明确填写了Controller方法名，但本轮称只有OpenAPI定义。请确认真实RequestMapping和方法实现是否存在。如无实现，明确区分协议定义接口和运行期接口。
+- 双RestController是否真实产生重复请求映射，以Controller最终HTTP映射判断，不以实现相同Service接口判断。
 
-2. 查找AuthWebConfig及相关Interceptor注册逻辑，确认以下三类路径实际匹配的鉴权拦截器、排除路径和执行顺序：
-- /open-api-inner/v1/schedule/**
-- /v1/schedule/**
-- /v1/inner/**
+然后重点检查以下6个接口：
 
-重点确认是否存在未被鉴权拦截器覆盖的业务接口，包括healthcheck及疑似废弃的api-public沙箱接口。
+1. createConfigmap
+2. createDevenv
+3. deleteDevenv
+4. getDevc
+5. queryPageDevc
+6. updateDevc
 
-3. 判断鉴权模型：各服务是否共享AK/SK，能否区分调用服务身份，是否存在调用方权限限制，用户或租户身份是否向ScheduleService传递。组件源码不可见的部分标记未知。
+逐个追踪Controller → Service → Repository/Mapper或K8s调用。
 
-4. 根据APIG、Ingress、Service及已有调用方证据，确认ScheduleService是否存在直接面向外部用户的访问入口。仓库无法确认部署暴露范围时，明确指出缺少的证据。
+重点判断：
 
-5. 给出后续业务越权检查需要采用的信任模型：资源权限由ContainerService承担、ScheduleService承担，还是双方共同承担。无法判断时不要推测，指出证据缺口。
+- namespace与devenvId是否在实际查询、更新、删除和K8s资源操作中保持正确绑定。
+- 是否校验Devc存在、资源归属、当前状态及操作合法性。
+- createConfigmap是否验证目标开发环境与namespace、ConfigMap的关联，是否允许覆盖其他资源。
+- getDevc、queryPageDevc响应是否返回解密配置、凭据、连接信息或额外内部数据。
+- 分页查询的数据范围是否有限定，是否可能查询全部用户资源。
+- updateDevc是否允许修改不应由请求控制的内部字段。
+- ContainerService若在当前工作环境可访问，追踪对应调用前的用户资源授权逻辑；若不可访问，只列出需要上游确认的具体方法，不猜测。
 
-**输出格式：**
+不要仅凭缺少userId认定越权，也不要凭APIG验签认定业务授权通过。区分已确认缺陷、依赖上游授权的设计及证据不足。
 
-- 接口覆盖：实际数量｜Excel数量｜遗漏或废弃接口。
-- 鉴权覆盖：路径前缀｜拦截器｜排除路径｜依据。
-- 信任模型：调用方身份、凭据共享情况、用户身份传递。
-- 外部接口：有/无/待确认＋依据。
-- 确认缺陷及待确认事项。
+本轮暂不修改Excel和代码。
 
-重点输出决定鉴权覆盖和越权判断的证据，正常公共逻辑无需展开。控制在600字左右。
+输出格式：
+接口名｜关键资源校验逻辑｜响应敏感数据｜风险结论｜最关键代码依据。
 
-另外，顺手确认上一轮17处直接异常打印是否均已完成风险分类，仅返回是否完成，不输出清单。
+正常项简述；发现缺陷时具体说明。最后列出Excel需要修正的行及新增整改候选。尽量控制在700字以内。

@@ -1,14 +1,15 @@
-日志Sheet继续收尾，不重新扫描全仓。
+开始HDCloudCommon「外部接口」Sheet专项排查。
 
-仅回答以下四项：
+本仓库为公共组件库，无独立启动类和Controller。仅确认：
 
-1. InterfaceLogPreInterceptor、InterfaceLogAfterCompletionInterceptor：实际记录哪些请求头、请求体、响应体及URL字段？是否过滤Token、Authorization、Cookie、密码等敏感数据？
-2. RunLog相关拦截器：是否打印原始请求参数或异常对象？
-3. anonymousMessage：是否只处理异常消息，还是同时保护完整异常堆栈及Cause链？
-4. ApigHttpClientUtils的错误日志实际打印哪些内容，是否可能包含请求凭据或敏感响应数据？
+1. 是否存在通过Spring自动装配、Servlet、Filter、RouterFunction、HandlerMapping等机制注册的实际HTTP接口。
+2. 是否向宿主服务附加管理接口、回调接口、调试接口等可访问入口。
+3. 区分主动发起HTTP请求的客户端、普通Java公共方法与真正对外提供的HTTP接口。
 
-同时明确TrackClient和RocketMqMessageHandler原始内容打印是否经过组件自身脱敏，还是完全依赖宿主日志配置。
+如果没有实际HTTP入口，则外部接口Sheet填写无，并说明判断依据。不要将拦截器或公共Java方法作为外部接口填写。
 
-根据实际结果补齐日志Sheet。
+另外顺手补齐日志Sheet最后一个证据缺口：InterfaceLog是否采集请求体、响应体及URL查询参数，是否存在敏感数据打印。
 
-仅汇报具体打印字段、保护措施、确认缺陷及待确认项，控制在300字以内。不修改代码、不提单。
+仅返回外部接口数量、判断依据、Excel填写结果及日志补充结论，控制在200字以内。
+
+不修改其他Sheet、业务代码，不提单。

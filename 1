@@ -1,25 +1,26 @@
-开始HDCloudCommon「合规存储传输排查」Sheet。
+开始HDCloudCommon「日志打印」Sheet专项审核。
 
-先完成安全配置开关Sheet的两个遗留确认：
+先完成存储传输Sheet遗留问题：
+- ApigConfig.password的配置来源、明文落地情况及IAM请求是否使用HTTPS。
+- TrackClient encodedData解码后的具体字段类型及传输方式，不输出真实敏感数据。
+- RocketMQ消息是否实际包含敏感数据。
+- MyDefaultRestClient在HMAC模式下AK/SK为空时，签名失败是否阻断请求发送。
 
-- RedissonConfig信任库加载失败后，实际TLS校验行为如何？无法确认依赖内部实现则标记待确认。
-- RestTemplateUtils及koogallery.machine认证逻辑中，明确要求签名或已选择HMAC认证模式时，AK/SK缺失是否仍发送请求？区分无需签名的普通HTTP请求。
+随后检查日志打印，重点关注：
 
-随后仅检查存储传输相关场景：
+1. InterfaceLogPreInterceptor、InterfaceLogAfterCompletionInterceptor、RunLog相关拦截器实际采集的请求头、请求体、响应体、URL及异常信息。
+2. Authorization、Token、AK/SK、密码、Cookie等敏感字段是否直接进入日志。
+3. ContentCachingWrapperFilter注册缺失、异常及特殊请求场景是否影响敏感信息保护。
+4. anonymousMessage及异常堆栈脱敏实现，区分消息脱敏与完整异常对象脱敏。
+5. TrackClient打印encodedData，以及其他公共工具直接打印敏感数据的位置。
+6. 日志保护是否依赖宿主服务配置，是否存在默认不脱敏的路径。
 
-1. AK/SK、Token、密码、证书等敏感信息的获取、解密、缓存、存储及传递。
-2. HTTP客户端的TLS配置、证书及主机名校验、请求Header与认证信息传递。
-3. Redis客户端、公共缓存、临时文件及证书文件涉及的敏感数据保护和清理。
-4. 公共工具是否存在敏感信息明文落地、非必要传递或安全保护降级。
-
-区分组件实际行为和宿主服务承担的职责，不因本仓库无数据库、无部署环境而直接填写不涉及。
-
-自行判断并填写本Sheet，保留原模板，不修改代码、不提单。
+直接填写日志Sheet，保留原模板，不修改代码、不提单。
 
 仅返回：
-- 两个遗留问题结论。
-- 存储传输Sheet记录数及主要覆盖场景。
-- 确认的安全缺陷及具体代码依据。
-- 待确认事项及新增整改候选。
+- 存储传输遗留问题结论。
+- 日志确认缺陷：具体类、方法、打印字段、脱敏情况。
+- 依赖宿主服务确认的事项。
+- Excel最终记录数及新增整改候选。
 
-正常项不逐条复述，控制在350字以内。
+不要仅统计log.error数量，不要求所有异常统一增加anonymousMessage。控制在500字以内。

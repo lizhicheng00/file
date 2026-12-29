@@ -1,21 +1,9 @@
-开始HDCloudCommon的Sheet 4「合规密码算法」排查。
+完成正则Sheet最后复核：
 
-扫描全部生产代码中的密码算法实际使用场景，重点关注：
+1. InterfaceLogAfterCompletionInterceptor.getPureUri：提供完整replaceAll调用语句，确认PathVariable来源、匹配对象、替换内容及异常处理。判断能否使用字面量替换或直接获取框架提供的路由模板，避免动态正则。明确具体整改位置，区分正则注入缺陷与未经验证的ReDoS风险。
 
-1. RequestAuthPreInterceptor、ApigAuthPreInterceptor、ApigHttpClientUtils及其调用链实际使用的签名、摘要、验签算法。
-2. 所有加解密工具、SCC/Crypto安全组件封装，确认实际算法、配置及密钥来源。
-3. 是否使用Cipher、MessageDigest、Mac、Signature、SecureRandom等密码API，是否存在自实现密码算法、不安全算法或不恰当的随机数使用。
-4. 是否存在硬编码密钥、固定IV/Nonce、弱密钥、明文凭据处理不当等问题。
-5. 区分业务直接使用、公共组件封装使用和第三方SDK间接使用。Base64属于编码，不归类为加密算法。
+2. UrlSecurityChecker.isUnsafeUrl：简述实际正则结构、URL来源及是否存在复杂回溯。若仅缺少长度限制而无明显回溯风险，记录为加固候选，不直接认定为漏洞。其URL安全校验能力留待后续专项检查。
 
-基于实际实现判断，自行填写密码算法Sheet，保留原有表头及模板。组件内部实现不可见时标记待确认，不推测。
+修订正则Sheet，保持原模板，不修改代码、不提单。
 
-本轮不展开完整鉴权逻辑、防重放、接口授权及其他Sheet，不修改业务代码，不提单。
-
-仅返回：
-- Excel最终记录数及实际使用的算法、场景、组件。
-- 两个鉴权拦截器的实际签名验签算法。
-- 确认的密码算法及密钥管理问题，附具体方法和关键依据。
-- 待确认事项。
-
-正常项简述，控制在400字以内。
+仅返回上述两项的最终判断、整改建议及Excel最终记录数，控制在250字以内。

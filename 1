@@ -1,12 +1,7 @@
-继续内部接口白盒审核第三批：Kubernetes权限及容器安全。
+完成最后两项检查：
 
-仅检查以下重点：
-1. Agent ServiceAccount、Role/ClusterRole实际权限，是否允许操作非Devc资源、任意Namespace、Pod及Secret。
-2. deleteNamespace、execPod、operateConfigMap是否存在资源标签、所有权或操作范围限制。
-3. Pod安全配置：privileged、root用户、hostPath、hostNetwork、Capabilities及权限提升。
-4. closeSecContextImageKeys如何豁免镜像安全加固，是否受外部消息控制。
-5. Exec是否存在绕过ScheduleService命令白名单的实际调用路径。
+1. 确认generateAccendSecurityContext的privileged和allowPrivilegeEscalation实际生效条件，是否影响普通用户开发环境；确认两个hostPath的挂载对象及readOnly设置。仅说明实际安全影响和必要整改。
 
-仅返回确认的安全缺陷、文件及方法、关键代码依据、明确整改方式。证据不足的单独标记。
+2. 排查并填写XSS Sheet。确认是否存在HTML生成、浏览器可执行内容输出或用户可控数据直接进入浏览器渲染的场景。纯WebSocket JSON及内部消息不直接认定为XSS漏洞。
 
-不重复已记录问题，不分析普通业务缺陷，不修改代码。严格控制在250字以内。
+仅返回确认安全缺陷、具体代码位置及整改建议。无问题写无。不展开宿主配置、理论风险及正常逻辑。不修改代码，控制在200字以内。

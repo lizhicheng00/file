@@ -1,15 +1,12 @@
-继续内部接口白盒审核第二批：消息处理及Devc资源操作。
+继续内部接口白盒审核第三批：Kubernetes权限及容器安全。
 
-检查WebSocket和Redis消息的生产、消费及执行链路，重点关注：
+仅检查以下重点：
+1. Agent ServiceAccount、Role/ClusterRole实际权限，是否允许操作非Devc资源、任意Namespace、Pod及Secret。
+2. deleteNamespace、execPod、operateConfigMap是否存在资源标签、所有权或操作范围限制。
+3. Pod安全配置：privileged、root用户、hostPath、hostNetwork、Capabilities及权限提升。
+4. closeSecContextImageKeys如何豁免镜像安全加固，是否受外部消息控制。
+5. Exec是否存在绕过ScheduleService命令白名单的实际调用路径。
 
-1. clusterUid、namespace、instanceId、Pod之间的资源绑定，是否存在跨集群或跨实例操作。
-2. 状态更新及数据库更新的WHERE条件是否限定正确资源范围。
-3. Exec命令是否只能在指定目标容器执行，是否存在绕过预期命令校验或额外Shell拼接。
-4. 创建、删除、更新ConfigMap、Devc及Pod时是否使用未经校验的资源标识。
-5. 消息中的内部字段、执行结果及敏感信息是否被非必要返回或转发。
+仅返回确认的安全缺陷、文件及方法、关键代码依据、明确整改方式。证据不足的单独标记。
 
-已确认的WebSocket身份绑定、连接覆盖及消息归属问题不重复分析，仅补充其他受影响的处理方法。
-
-自行修订内部接口Sheet。仅返回新增确认安全缺陷、具体文件和方法、代码依据、明确整改方式。证据不足的事项单独标记。
-
-不分析普通业务缺陷，不展开正常逻辑，不修改代码。控制在250字以内。
+不重复已记录问题，不分析普通业务缺陷，不修改代码。严格控制在250字以内。

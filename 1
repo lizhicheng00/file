@@ -1,7 +1,59 @@
-完成最后两项检查：
+ContainerController九个Sheet专项排查完成，正式创建以下5张ICSL安全自提单。
 
-1. 确认generateAccendSecurityContext的privileged和allowPrivilegeEscalation实际生效条件，是否影响普通用户开发环境；确认两个hostPath的挂载对象及readOnly设置。仅说明实际安全影响和必要整改。
+遵循现有工单模板，每张单必须包含准确文件、方法、行号、具体代码缺陷、整改方式及验收标准。不得依赖开发人员重新查阅Excel，不虚构运行测试结果。
 
-2. 排查并填写XSS Sheet。确认是否存在HTML生成、浏览器可执行内容输出或用户可控数据直接进入浏览器渲染的场景。纯WebSocket JSON及内部消息不直接认定为XSS漏洞。
+**1. WebSocket集群身份绑定及消息归属校验**
 
-仅返回确认安全缺陷、具体代码位置及整改建议。无问题写无。不展开宿主配置、理论风险及正常逻辑。不修改代码，控制在200字以内。
+- /connect/{cluster_uid}仅验证客户端证书可信性，未将证书认证身份与cluster_uid绑定。
+- addServer直接覆盖同集群连接，旧连接退出时removeServer可能误删新连接。
+- processMessage未校验消息集群归属。
+- applyUpdate及saveExecOutput缺少必要的clusterUid、instanceId、ackId关联校验。
+
+整改：建立可信证书身份与集群的绑定；明确重复连接处理策略，连接退出仅清理自身注册项；消息处理及数据库更新统一校验认证集群与目标资源的归属。
+
+验收：不同集群身份不得建立非授权连接或操作其他集群数据，旧连接退出不得误删新连接。
+
+**2. Agent Kubernetes最小权限及资源操作范围整改**
+
+- manager-role对Pod、Exec、ConfigMap、Namespace授予通配权限，ClusterRoleBinding作用于集群范围。
+- deleteNamespace、execPod、operateConfigMap直接使用消息中的资源标识，缺少资源归属检查。
+
+整改：按实际业务需要收敛RBAC资源和操作权限；对Namespace、Pod、ConfigMap增加可靠的Devc资源归属检查，禁止操作非授权资源。
+
+验收：正常Devc资源操作不受影响，非Devc资源及不匹配的目标资源操作被拒绝。
+
+**3. 敏感配置及消息日志打印整改**
+
+逐项定位：
+- operator.go打印SCC解密后的containerConfig。
+- controller.go错误日志打印明文Config及完整Devc结构体。
+- messagequeue.go打印Redis StringCmd对象，包含完整消息内容。
+- agent.go直接打印HTTP响应对象，改为安全的必要状态信息。
+
+整改：删除非必要配置及完整消息对象打印，使用消息ID、状态码等非敏感定位信息。
+
+验收：相关正常和异常日志不输出原始配置、凭据及完整业务消息。
+
+**4. SCC加解密响应状态及格式校验**
+
+common/pkg/env/env.go的sccDecrypt、sccEncrypt未校验HTTP响应状态及响应格式，错误响应可能被当作有效加解密结果继续使用。
+
+整改：校验HTTP成功状态、响应结构及业务结果；失败时终止当前操作，不将错误响应作为有效数据使用。
+
+验收：错误状态码、异常响应格式及业务失败均正确阻断；正常加解密不受影响。
+
+**5. 密钥派生及安全组件归一化**
+
+common/pkg/env/crypto.go自行组织XOR及PBKDF2密钥派生流程，alpha、sugar为硬编码常量，未归一化使用Wushan安全组件。
+
+整改：采用公司认可的统一安全组件，按组件要求管理密钥材料及派生参数，保证存量密文兼容或完成迁移。
+
+明确现有AES-GCM随机Nonce生成方式正确，不宣称密码算法已被破解，不盲目将固定盐值描述为泄露的密钥。
+
+**执行要求**
+
+仅创建上述5张工单，检查并避免重复提单。不纳入尚未确认的部署风险、普通业务缺陷及NPU高权限场景，不修改业务代码。
+
+仅返回：工单编号、标题、整改点数量、是否补齐准确代码定位。
+
+控制在200字以内。
